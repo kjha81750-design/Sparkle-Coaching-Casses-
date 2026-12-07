@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPARKLE COACHING CLASSES | Attendance Portal</title>
+<style>
+:root{--navy:#172554;--blue:#3157c8;--gold:#e7b84b;--bg:#f4f6fb;--ink:#172033;--muted:#68738a;--line:#e5e9f2;--green:#16865b;--red:#d34b55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#172554,#304da5);color:white;padding:22px max(20px,calc((100% - 1100px)/2));}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:15px;background:var(--gold);color:#172554;display:grid;place-items:center;font-size:25px;font-weight:900}
+.logo-img{width:58px;height:58px;object-fit:contain;border-radius:50%;background:white;border:2px solid var(--gold)}.brand h1{font-size:19px;letter-spacing:1.5px;margin:0}.brand p{margin:3px 0 0;color:#dbe4ff;font-size:11px;letter-spacing:2px}
+.wrap{max-width:1100px;margin:24px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h2{font-size:23px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px}.tabs{display:flex;gap:8px;background:white;padding:5px;border:1px solid var(--line);border-radius:13px}
+button,.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:650;cursor:pointer;background:var(--blue);color:white}
+.tabs button{background:transparent;color:var(--muted)}.tabs button.active{background:var(--navy);color:white}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:17px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 4px 18px #17255408}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:7px}.panel{margin-top:14px}.panel h3{margin:0 0 14px;font-size:16px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.btn.secondary{background:#edf1ff;color:var(--navy)}.btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:#172554}
+.row{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}.clock{font-size:32px;font-weight:800;letter-spacing:1px}.muted{color:var(--muted);font-size:13px}
+input,select{border:1px solid #dce2ee;border-radius:9px;padding:10px 11px;font:inherit;min-width:0;background:white;color:var(--ink)}
+.form{display:flex;gap:8px;flex-wrap:wrap}.form input,.form select{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650;background:#fafbfe}
+.pill{padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#e8f7ef;color:var(--green)}.pill.absent{background:#fff0f0;color:var(--red)}.pill.leave{background:#fff6df;color:#946b08}
+.note{background:#fff8e7;border:1px solid #f3dfaa;color:#745716;padding:12px 14px;border-radius:12px;font-size:12px;line-height:1.5;margin-top:16px}
+.hidden{display:none!important}.right{text-align:right}.empty{padding:25px;text-align:center;color:var(--muted)}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}table{min-width:600px}.tablewrap{overflow:auto}.clock{font-size:27px}}
+</style></head>
+<body>
+<header><div class="brand"><img class="logo-img" src="logo.png" alt="Sparkle Coaching Classes logo"><div><h1>SPARKLE COACHING CLASSES</h1><p>EMPLOYEE ATTENDANCE PORTAL</p></div></div></header>
+<main class="wrap">
+ <div class="top"><div><h2 id="pageTitle">Attendance Dashboard</h2><div class="sub" id="todayLabel"></div></div>
+ <div class="tabs"><button id="employeeTab" class="active" onclick="showView('employee')">Employee</button><button id="adminTab" onclick="showView('admin')">Admin</button></div></div>
+ <section id="employeeView">
+  <div class="panel">
+   <div class="row"><div><h3>Employee attendance</h3><div class="muted">Choose your profile and assigned shift</div></div><div class="form"><select id="employeeSelect" onchange="renderEmployee()"></select><select id="shiftSelect" onchange="renderEmployee()"><option value="morning">Morning · 7 AM–9 AM</option><option value="afternoon">Afternoon · 3 PM–5 PM</option></select></div></div>
+   <div style="margin:22px 0 12px"><div class="clock" id="liveClock">--:--:--</div><div class="muted">Indian Standard Time (device time)</div></div>
+   <div class="row"><div><div style="font-weight:700" id="empName">Employee</div><div class="muted" id="empRole">Staff member</div></div><div class="actions"><button class="btn green" id="inBtn" onclick="punchIn()">Check In</button><button class="btn red" id="outBtn" onclick="punchOut()">Check Out</button></div></div>
+   <div class="muted" id="punchStatus" style="margin-top:14px">No attendance recorded today.</div>
+  </div>
+  <div class="panel"><h3>Request leave</h3><div class="form"><input id="leaveDate" type="date"><select id="leaveType"><option>Casual Leave</option><option>Sick Leave</option><option>Personal Leave</option></select><input id="leaveReason" placeholder="Reason (optional)"><button onclick="requestLeave()">Submit request</button></div></div>
+  <div class="panel"><h3>My recent attendance</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Check in</th><th>Check out</th><th>Status</th><th>Hours</th></tr></thead><tbody id="myRows"></tbody></table></div></div>
+ </section>
+ <section id="adminView" class="hidden">
+  <div class="grid">
+   <div class="stat"><small>Total employees</small><strong id="totalCount">0</strong></div><div class="stat"><small>Present today</small><strong id="presentCount">0</strong></div><div class="stat"><small>Absent today</small><strong id="absentCount">0</strong></div><div class="stat"><small>Leave requests</small><strong id="leaveCount">0</strong></div>
+  </div>
+  <div class="panel"><div class="row"><div><h3>Employee management</h3><div class="muted">Add your coaching class employees</div></div></div>
+   <div class="form"><input id="newName" placeholder="Employee full name"><input id="newRole" placeholder="Role / designation"><input id="newSalary" type="number" min="0" placeholder="Monthly salary (₹)"><select id="newShift"><option value="both">Both shifts</option><option value="morning">Morning only</option><option value="afternoon">Afternoon only</option></select><button onclick="addEmployee()">Add employee</button></div>
+   <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Name</th><th>Role</th><th>Assigned shift</th><th>Monthly salary</th><th>Action</th></tr></thead><tbody id="employeeRows"></tbody></table></div>
+  </div>
+  <div class="panel"><div class="row"><div><h3>Daily attendance</h3><div class="muted">Today's employee attendance status</div></div><button class="btn secondary" onclick="exportCSV()">Export CSV</button></div>
+   <div class="tablewrap"><table><thead><tr><th>Employee</th><th>Shift</th><th>Check in</th><th>Check out</th><th>Status</th><th>Hours</th></tr></thead><tbody id="dailyRows"></tbody></table></div>
+  </div>
+  <div class="panel"><h3>Monthly salary estimate</h3><div class="form"><input type="month" id="salaryMonth"><button onclick="renderSalary()">Calculate salary</button></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Employee</th><th>Monthly salary</th><th>Present days</th><th>Leave days</th><th>Estimated payable</th></tr></thead><tbody id="salaryRows"></tbody></table></div><div class="muted" style="margin-top:8px">Demo estimate: monthly salary ÷ 30 × attendance fraction. For employees assigned both shifts, one attended shift counts as half-day and both count as one full day. Confirm your payroll policy before payments.</div></div>
+  <div class="panel"><h3>Leave requests</h3><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>Type</th><th>Reason</th><th>Status</th></tr></thead><tbody id="leaveRows"></tbody></table></div></div>
+ </section>
+ <div class="note"><b>Preview/demo notice:</b> This version saves data only in this browser on this device. The Employee/Admin tabs are for preview and are not secure logins. Employees using different phones will not share data until a secure online database, authentication and hosting are connected. Do not enter real employee or salary information in this demo.</div>
+</main>
+<script>
+const KEY='sparkle_attendance_demo_v2';
+const SHIFTS={morning:'Morning (7 AM–9 AM)',afternoon:'Afternoon (3 PM–5 PM)'};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const time=()=>new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{employees:[{id:1,name:'Demo Employee',role:'Teacher',salary:15000,shift:'both'}],attendance:{},leaves:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(db));}
+function assigned(e){return e.shift==='both'?['morning','afternoon']:[e.shift||'morning']}
+function dayRecord(id,shift,date=today()){db.attendance[date]??={};db.attendance[date][id]??={};db.attendance[date][id][shift]??={in:'',out:'',status:'Absent'};return db.attendance[date][id][shift]}
+function selected(){return Number(document.getElementById('employeeSelect').value)}
+function currentShift(){return document.getElementById('shiftSelect').value}
+function hours(r){if(!r.in||!r.out)return '—';let a=new Date('2000/01/01 '+r.in),b=new Date('2000/01/01 '+r.out);let d=(b-a)/3600000;return d>=0?d.toFixed(1)+' h':'—'}
+function showView(v){document.getElementById('employeeView').classList.toggle('hidden',v!=='employee');document.getElementById('adminView').classList.toggle('hidden',v!=='admin');document.getElementById('employeeTab').classList.toggle('active',v==='employee');document.getElementById('adminTab').classList.toggle('active',v==='admin');document.getElementById('pageTitle').textContent=v==='admin'?'Admin Dashboard':'Employee Attendance';if(v==='admin')renderAdmin();else renderEmployee()}
+function renderSelect(){let s=document.getElementById('employeeSelect'),old=s.value;s.innerHTML=db.employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');if(db.employees.some(e=>String(e.id)===old))s.value=old;}
+function renderEmployee(){if(!db.employees.length){document.getElementById('empName').textContent='No employees added';return}let e=db.employees.find(x=>x.id===selected())||db.employees[0],sel=document.getElementById('shiftSelect');let shifts=assigned(e);if(!shifts.includes(sel.value))sel.value=shifts[0];[...sel.options].forEach(o=>o.disabled=!shifts.includes(o.value));let sh=currentShift(),r=dayRecord(e.id,sh);document.getElementById('empName').textContent=e.name;document.getElementById('empRole').textContent=(e.role||'Staff member')+' · '+SHIFTS[sh];document.getElementById('punchStatus').textContent=`${SHIFTS[sh]} status: ${r.status} · Check in: ${r.in||'—'} · Check out: ${r.out||'—'}`;document.getElementById('inBtn').disabled=!!r.in;document.getElementById('outBtn').disabled=!r.in||!!r.out;let rows=[];Object.keys(db.attendance).sort().reverse().forEach(d=>{let x=db.attendance[d]?.[e.id]?.[sh];if(x)rows.push(`<tr><td>${d}</td><td>${x.in||'—'}</td><td>${x.out||'—'}</td><td>${x.status}</td><td>${hours(x)}</td></tr>`)});document.getElementById('myRows').innerHTML=rows.join('')||'<tr><td colspan="5" class="empty">No records yet</td></tr>'}
+function punchIn(){let r=dayRecord(selected(),currentShift());if(r.in)return;r.in=time();r.status='Present';save();renderEmployee();renderAdmin()}
+function punchOut(){let r=dayRecord(selected(),currentShift());if(!r.in||r.out)return;r.out=time();save();renderEmployee();renderAdmin()}
+function addEmployee(){let name=document.getElementById('newName').value.trim(),role=document.getElementById('newRole').value.trim(),salary=Number(document.getElementById('newSalary').value),shift=document.getElementById('newShift').value;if(!name||salary<0){alert('Enter employee name and a valid monthly salary.');return}db.employees.push({id:Date.now(),name,role,salary,shift});save();['newName','newRole','newSalary'].forEach(x=>document.getElementById(x).value='');renderSelect();renderAdmin();renderEmployee()}
+function deleteEmployee(id){if(!confirm('Remove this employee from the demo?'))return;db.employees=db.employees.filter(e=>e.id!==id);save();renderSelect();renderAdmin();renderEmployee()}
+function requestLeave(){let date=document.getElementById('leaveDate').value,type=document.getElementById('leaveType').value,reason=document.getElementById('leaveReason').value.trim();if(!date){alert('Select a leave date.');return}let e=db.employees.find(x=>x.id===selected());db.leaves.push({id:Date.now(),employee:e?.name||'Employee',date,type,reason,status:'Pending'});save();document.getElementById('leaveReason').value='';renderAdmin();alert('Leave request added to this demo.')}
+function renderAdmin(){let d=today(),records=db.attendance[d]||{},present=0,absent=0;db.employees.forEach(e=>assigned(e).forEach(sh=>{let r=records[e.id]?.[sh];if(r?.status==='Present')present++;else absent++}));document.getElementById('totalCount').textContent=db.employees.length;document.getElementById('presentCount').textContent=present;document.getElementById('absentCount').textContent=absent;document.getElementById('leaveCount').textContent=db.leaves.filter(x=>x.status==='Pending').length;
+document.getElementById('employeeRows').innerHTML=db.employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.role)}</td><td>${e.shift==='both'?'Both shifts':SHIFTS[e.shift]||'Morning'}</td><td>₹${e.salary.toLocaleString('en-IN')}</td><td><button class="btn red" onclick="deleteEmployee(${e.id})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5">No employees</td></tr>';
+document.getElementById('dailyRows').innerHTML=db.employees.flatMap(e=>assigned(e).map(sh=>{let r=records[e.id]?.[sh]||{in:'',out:'',status:'Absent'};return `<tr><td>${esc(e.name)}</td><td>${SHIFTS[sh]}</td><td>${r.in||'—'}</td><td>${r.out||'—'}</td><td><span class="pill ${r.status==='Absent'?'absent':''}">${r.status}</span></td><td>${hours(r)}</td></tr>`})).join('');
+document.getElementById('leaveRows').innerHTML=db.leaves.slice().reverse().map(l=>`<tr><td>${esc(l.employee)}</td><td>${l.date}</td><td>${esc(l.type)}</td><td>${esc(l.reason)}</td><td>${l.status}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No leave requests</td></tr>';renderSalary()}
+function renderSalary(){let m=document.getElementById('salaryMonth').value||today().slice(0,7);document.getElementById('salaryMonth').value=m;let totals={};Object.entries(db.attendance).forEach(([d,byEmp])=>{if(!d.startsWith(m))return;Object.entries(byEmp).forEach(([id,byShift])=>{totals[id]??={fraction:0,leave:0};let e=db.employees.find(x=>x.id==id);if(!e)return;let shifts=assigned(e),count=shifts.filter(sh=>byShift[sh]?.status==='Present').length;totals[id].fraction+=count/shifts.length;if(shifts.some(sh=>byShift[sh]?.status==='Leave'))totals[id].leave++})});document.getElementById('salaryRows').innerHTML=db.employees.map(e=>{let x=totals[e.id]||{fraction:0,leave:0},pay=Math.round(e.salary/30*x.fraction);return `<tr><td>${esc(e.name)}</td><td>₹${e.salary.toLocaleString('en-IN')}</td><td>${x.fraction.toFixed(1)}</td><td>${x.leave}</td><td><b>₹${pay.toLocaleString('en-IN')}</b></td></tr>`}).join('')}
+function exportCSV(){let rows=[['Employee','Date','Shift','Check In','Check Out','Status','Hours']];Object.entries(db.attendance).forEach(([d,byEmp])=>db.employees.forEach(e=>assigned(e).forEach(sh=>{let r=byEmp[e.id]?.[sh];if(r)rows.push([e.name,d,SHIFTS[sh],r.in,r.out,r.status,hours(r)])})));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='sparkle-attendance.csv';a.click();URL.revokeObjectURL(a.href)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tick(){document.getElementById('liveClock').textContent=new Date().toLocaleTimeString('en-IN');document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('leaveDate').min=today()}
+renderSelect();renderEmployee();renderAdmin();tick();setInterval(tick,1000);
+</script></body></html>
