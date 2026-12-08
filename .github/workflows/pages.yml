@@ -1,4 +1,4 @@
-name: Deploy Sparkle Attendance Portal to GitHub Pages
+name: Deploy Sparkle Attendance Portal to GitHub Pages (production)
 
 on:
   push:
