@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, browserLocalPersistence, setPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, orderBy, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -17,6 +17,7 @@ const RADIUS_METERS = 100;
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+auth.useDeviceLanguage();
 const $ = id => document.getElementById(id);
 let currentUser = null, profile = null;
 
@@ -179,14 +180,34 @@ function setTab(which) {
   if (admin) loadAdmin().catch(e => alert(e.message));
 }
 $("googleBtn").onclick = async () => {
+  const btn = $("googleBtn");
+  btn.disabled = true;
+  btn.textContent = "Redirecting to Google…";
+  $("loginMessage").textContent = "";
   try {
+    await setPersistence(auth, browserLocalPersistence);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) await signInWithRedirect(auth, provider);
-    else await signInWithPopup(auth, provider);
-  } catch (e) { $("loginMessage").textContent = e.message; }
+    await signInWithRedirect(auth, provider);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "Continue with Google";
+    const messages = {
+      "auth/unauthorized-domain": "This website domain is not authorised in Firebase Authentication. Add kjha81750-design.github.io in Firebase Console → Authentication → Settings → Authorised domains.",
+      "auth/operation-not-allowed": "Google sign-in is disabled. Enable Google under Firebase Console → Authentication → Sign-in method.",
+      "auth/network-request-failed": "Network error. Check internet and try again."
+    };
+    $("loginMessage").textContent = messages[e.code] || (e.code ? e.code + ": " : "") + (e.message || "Google sign-in failed.");
+  }
 };
-getRedirectResult(auth).catch(e => { $("loginMessage").textContent = e.message; });
+getRedirectResult(auth).catch(e => {
+  const messages = {
+    "auth/unauthorized-domain": "Firebase does not authorise this website domain. Add kjha81750-design.github.io under Authentication → Settings → Authorised domains.",
+    "auth/operation-not-allowed": "Google sign-in provider is not enabled in Firebase.",
+    "auth/network-request-failed": "Network error while completing Google sign-in."
+  };
+  $("loginMessage").textContent = messages[e.code] || (e.code ? e.code + ": " : "") + (e.message || "Google sign-in could not be completed.");
+}); });
 $("logoutBtn").onclick = () => signOut(auth);
 $("empTab").onclick = () => setTab("employee");
 $("adminTab").onclick = () => setTab("admin");
@@ -208,6 +229,16 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     showSignedIn(true);
+    const portal = document.body.dataset.portal || "all";
+    if (portal === "admin" && profile.role !== "admin") {
+      showSignedIn(false);
+      $("loginMessage").textContent = "Admin access only. Sign in using the authorised administrator Google account.";
+      await signOut(auth);
+      return;
+    }
+    $("tabs").classList.toggle("hidden", portal !== "all");
+    $("empTab").classList.toggle("hidden", portal === "admin");
+    $("adminTab").classList.toggle("hidden", portal === "staff" || profile.role !== "admin");
     $("who").textContent = `${profile.name || user.displayName || user.email} · ${user.email}`;
     $("adminTab").classList.toggle("hidden", profile.role !== "admin");
     $("heading").textContent = profile.role === "admin" ? "Admin Dashboard" : "Employee Attendance";
@@ -215,8 +246,10 @@ onAuthStateChanged(auth, async user => {
       $("shift").value = profile.shift === "afternoon" ? "afternoon" : "morning";
       $("shift").disabled = profile.shift !== "both";
     } else $("shift").disabled = false;
+    if (portal === "admin") setTab("admin");
+    else if (portal === "staff") setTab("employee");
     await loadMine();
-    if (profile.role === "admin") await loadAdmin();
+    if (profile.role === "admin" && portal !== "staff") await loadAdmin();
   } catch (e) {
     console.error(e);
     alert("Account load failed: " + (e.message || "Check Firebase setup and Firestore rules."));
