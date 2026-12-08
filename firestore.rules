@@ -5,32 +5,64 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && request.auth.token.email == "kjha81750@gmail.com";
     }
-    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
-
-    match /employees/{uid} {
-      allow read: if isAdmin() || isSelf(uid);
-      allow create: if isSelf(uid) &&
-        request.resource.data.keys().hasOnly(["uid","email","name","role","active","createdAt"]) &&
-        request.resource.data.role == "employee" &&
-        request.resource.data.active == false;
-      allow update, delete: if isAdmin();
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function activeEmployee() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.active == true;
     }
-    match /attendance/{recordId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid &&
-        request.resource.data.keys().hasOnly(["uid","email","name","date","shift","checkIn","checkOut","checkInLocation","status","createdAt"]) &&
-        request.resource.data.status == "present";
-      allow update: if signedIn() && resource.data.uid == request.auth.uid &&
-        request.resource.data.uid == resource.data.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["checkOut","checkOutLocation","updatedAt"]) &&
-        resource.data.checkOut == null && request.resource.data.checkOut is string;
+
+    match /employees/{userId} {
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && (
+          (request.auth.token.email == "kjha81750@gmail.com"
+            && request.resource.data.role == "admin"
+            && request.resource.data.active == true)
+          ||
+          (request.auth.token.email != "kjha81750@gmail.com"
+            && request.resource.data.role == "employee"
+            && request.resource.data.active == false)
+        );
+      allow read: if isOwner(userId) || isAdmin();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
+
+    match /attendance/{recordId} {
+      allow create: if activeEmployee()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.date is string
+        && request.resource.data.shift in ['morning', 'afternoon']
+        && request.resource.data.checkIn is string
+        && request.resource.data.checkOut == null;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin() || (
+        activeEmployee()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.shift == resource.data.shift
+        && request.resource.data.checkIn == resource.data.checkIn
+        && request.resource.data.checkOut is string
+        && resource.data.checkOut == null
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['checkOut', 'checkOutLocation', 'updatedAt'])
+      );
+      allow delete: if isAdmin();
+    }
+
     match /leaves/{leaveId} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid &&
-        request.resource.data.status == "pending";
+      allow create: if activeEmployee()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
