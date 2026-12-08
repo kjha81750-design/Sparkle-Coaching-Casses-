@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>Sparkle Coaching Classes | Attendance</title>
+<style>
+:root{--navy:#172554;--blue:#3157c8;--gold:#e7b84b;--bg:#f4f6fb;--ink:#172033;--muted:#68738a;--line:#e5e9f2;--green:#16865b;--red:#d34b55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#172554,#304da5);color:white;padding:20px max(18px,calc((100% - 1100px)/2))}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:15px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-size:25px;font-weight:900}
+.brand h1{font-size:18px;letter-spacing:1px;margin:0}.brand p{margin:4px 0 0;color:#dbe4ff;font-size:11px;letter-spacing:2px}
+.wrap{max-width:1100px;margin:24px auto;padding:0 16px}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h2{font-size:23px;margin:0 0 5px}.sub,.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;background:white;padding:5px;border:1px solid var(--line);border-radius:13px}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--blue);color:white}
+button:disabled{opacity:.45;cursor:not-allowed}.tabs button{background:transparent;color:var(--muted)}.tabs button.active{background:var(--navy);color:white}
+.panel,.stat{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 4px 18px #17255408;margin-top:14px}
+.panel h3{margin:0 0 13px;font-size:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;margin-top:6px}
+.form{display:flex;gap:8px;flex-wrap:wrap}.form input,.form select{flex:1;min-width:145px}
+input,select{border:1px solid #dce2ee;border-radius:9px;padding:10px 11px;font:inherit;background:white;color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.green{background:var(--green)}.red{background:var(--red)}.secondary{background:#edf1ff;color:var(--navy)}.gold{background:var(--gold);color:var(--navy)}
+.clock{font-size:31px;font-weight:800;letter-spacing:1px;margin:18px 0 2px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:570px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);background:#fafbfe}
+.hidden{display:none!important}.note{background:#fff8e7;border:1px solid #f3dfaa;color:#745716;padding:12px 14px;border-radius:12px;font-size:12px;line-height:1.5;margin:16px 0}
+.status{margin-top:12px;font-size:13px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#e8f7ef;color:var(--green)}.pending{background:#fff6df;color:#946b08}.empty{text-align:center;color:var(--muted);padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}.clock{font-size:27px}}
+</style>
+</head>
+<body data-portal="staff">
+<header><div class="brand"><div class="logo">S</div><div><h1>SPARKLE COACHING CLASSES</h1><p>EMPLOYEE ATTENDANCE PORTAL</p></div></div></header>
+<main class="wrap">
+ <div class="top"><div><h2 id="heading">Attendance Portal</h2><div class="sub" id="dateLabel"></div></div><div class="actions"><span class="muted" id="who"></span><button id="logoutBtn" class="red hidden">Sign out</button></div></div>
+ <section id="signedOut" class="panel"><h3>Sign in with Google</h3><p class="muted">Use your Google account registered with Sparkle Coaching Classes.</p><button id="googleBtn">Continue with Google</button><div class="status muted" id="loginMessage"></div></section>
+ <section id="app" class="hidden">
+  <div class="tabs" id="tabs"><button id="empTab" class="active">Employee</button><button id="adminTab" class="hidden">Admin</button></div>
+  <section id="employee">
+   <div class="panel">
+    <div class="row"><div><h3>Attendance</h3><div class="muted">Check in/out is available only within 100 metres of the class location.</div></div>
+     <select id="shift"><option value="morning">Morning · 7 AM–9 AM</option><option value="afternoon">Afternoon · 3 PM–5 PM</option></select></div>
+    <div class="clock" id="clock">--:--:--</div><div class="muted">India Standard Time</div>
+    <div class="actions" style="margin-top:16px"><button id="inBtn" class="green">Check In</button><button id="outBtn" class="red">Check Out</button></div>
+    <div class="status" id="status">Loading attendance…</div>
+   </div>
+   <div class="panel"><h3>Request leave</h3><div class="form"><input id="leaveDate" type="date"><select id="leaveType"><option>Casual Leave</option><option>Sick Leave</option><option>Personal Leave</option></select><input id="leaveReason" placeholder="Reason (optional)"><button id="leaveBtn">Submit request</button></div></div>
+   <div class="panel"><h3>My attendance history</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Shift</th><th>Check in</th><th>Check out</th><th>Status</th></tr></thead><tbody id="myRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></div>
+  </section>
+  <section id="admin" class="hidden">
+   <div class="grid"><div class="stat"><small>Employees</small><strong id="employeeCount">0</strong></div><div class="stat"><small>Today's records</small><strong id="recordCount">0</strong></div><div class="stat"><small>Pending leaves</small><strong id="pendingCount">0</strong></div></div>
+   <div class="panel"><h3>Activate employee</h3><p class="muted">Employee must sign in with Google once before activation.</p><div class="form"><input id="newEmail" type="email" placeholder="Employee Google email"><input id="newName" placeholder="Employee name"><input id="newSalary" type="number" min="0" placeholder="Monthly salary ₹"><select id="newShift"><option value="both">Both shifts</option><option value="morning">Morning only</option><option value="afternoon">Afternoon only</option></select><button id="addEmployee">Activate employee</button></div></div>
+   <div class="panel"><div class="row"><h3>Today's attendance</h3><button id="refreshAdmin" class="secondary">Refresh</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>Shift</th><th>Check in</th><th>Check out</th><th>GPS distance</th></tr></thead><tbody id="allRows"></tbody></table></div></div>
+   <div class="panel"><h3>Leave requests</h3><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>Type</th><th>Reason</th><th>Action</th></tr></thead><tbody id="leaveRows"></tbody></table></div></div>
+   <div class="panel"><h3>Employee list</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Shift</th><th>Salary</th><th>Status</th></tr></thead><tbody id="employeesRows"></tbody></table></div></div>
+  </section>
+ </section>
+ <div class="note"><b>Location/security note:</b> This browser app checks GPS coordinates against the class centre (100 m radius). Browser GPS can be spoofed, so this client-side check alone is not tamper-proof. Before using it for payroll or disciplinary decisions, add server-side location validation and test on real employee phones. Do not rely on GPS alone as proof of presence.</div>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
