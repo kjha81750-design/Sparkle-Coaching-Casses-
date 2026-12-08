@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, orderBy, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBMEv7UjbQ6DjyrZsRsy-IDGXl4ZQHY56c",
@@ -72,9 +72,10 @@ async function ensureProfile(user) {
 }
 async function loadMine() {
   if (!currentUser) return;
-  const q = query(collection(db, "attendance"), where("uid", "==", currentUser.uid), orderBy("date", "desc"));
+  const q = query(collection(db, "attendance"), where("uid", "==", currentUser.uid));
   const s = await getDocs(q);
-  $("myRows").innerHTML = s.docs.map(d => {
+  const orderedDocs = [...s.docs].sort((a,b) => String(b.data().date || "").localeCompare(String(a.data().date || "")));
+  $("myRows").innerHTML = orderedDocs.map(d => {
     const x = d.data();
     return `<tr><td>${esc(x.date)}</td><td>${esc(x.shift)}</td><td>${esc(x.checkIn || "—")}</td><td>${esc(x.checkOut || "—")}</td><td>${esc(x.status || "present")}</td></tr>`;
   }).join("") || '<tr><td colspan="5" class="empty">No records yet</td></tr>';
@@ -178,9 +179,14 @@ function setTab(which) {
   if (admin) loadAdmin().catch(e => alert(e.message));
 }
 $("googleBtn").onclick = async () => {
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch (e) { $("loginMessage").textContent = e.message; }
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) await signInWithRedirect(auth, provider);
+    else await signInWithPopup(auth, provider);
+  } catch (e) { $("loginMessage").textContent = e.message; }
 };
+getRedirectResult(auth).catch(e => { $("loginMessage").textContent = e.message; });
 $("logoutBtn").onclick = () => signOut(auth);
 $("empTab").onclick = () => setTab("employee");
 $("adminTab").onclick = () => setTab("admin");
